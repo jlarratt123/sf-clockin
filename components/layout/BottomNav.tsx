@@ -17,7 +17,7 @@ export default function BottomNav() {
 
   return (
     <nav className="flex-shrink-0 bg-white border-t border-[var(--border)]">
-      <div className="flex items-center justify-around px-2 pt-2 pb-7">
+      <div className="flex items-center justify-around px-2 pt-2 pb-[env(safe-area-inset-bottom,8px)]">
         {tabs.map((tab) => {
           const active =
             pathname === tab.href ||
@@ -28,11 +28,11 @@ export default function BottomNav() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex flex-col items-center gap-1 px-3 py-1 transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 transition-colors ${
                 active ? "text-[var(--accent)]" : "text-[var(--text-tertiary)]"
               }`}
             >
-              <Icon size={22} strokeWidth={active ? 2.2 : 1.6} />
+              <Icon size={20} strokeWidth={active ? 2.2 : 1.6} />
               <span className={`text-[10px] tracking-wide ${active ? "font-semibold" : "font-medium"}`}>
                 {tab.label}
               </span>

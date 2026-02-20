@@ -22,8 +22,11 @@ export default function BarProfileClient() {
 
   return (
     <div className="flex-1 overflow-y-auto bg-[var(--bg)]">
-      <div className="px-5 pt-12 pb-8 space-y-6">
-        <button onClick={() => router.back()} className="flex items-center gap-1.5 text-[14px] text-[var(--text-secondary)] active:text-[var(--text)]">
+      <div className="px-5 pt-[max(env(safe-area-inset-top,12px),12px)] pb-6 space-y-5">
+        <button
+          onClick={() => router.back()}
+          className="flex items-center gap-1.5 text-[14px] text-[var(--accent)] font-medium active:opacity-70 pt-1"
+        >
           <ArrowLeft size={18} /> Back
         </button>
         <BarHeader bar={bar} />
@@ -31,7 +34,7 @@ export default function BarProfileClient() {
         <PhotoGrid bar={bar} />
         <button
           onClick={() => openClockInModal(barId)}
-          className="w-full py-3.5 bg-[var(--accent)] text-white font-semibold text-[15px] rounded-full active:opacity-90 transition-opacity"
+          className="w-full py-3 bg-[var(--accent)] text-white font-semibold text-[15px] rounded-full active:opacity-90 transition-opacity"
         >
           Clock In Here
         </button>
