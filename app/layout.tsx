@@ -30,6 +30,7 @@ export default function RootLayout({
             {children}
           </div>
           <BottomNav />
+          <div id="sheet-root" className="absolute inset-0 pointer-events-none" style={{ zIndex: 9998 }} />
           <ClockInModal />
           <Toaster
             position="top-center"
