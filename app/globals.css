@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #FFFFFF;
+  --bg-secondary: #F7F7F8;
+  --bg-tertiary: #F0F0F2;
+  --surface: #FFFFFF;
+  --text: #1A1A1A;
+  --text-secondary: #6B6B6B;
+  --text-tertiary: #9B9B9B;
+  --border: #EEEEEE;
+  --border-light: #F5F5F5;
+  --accent: #1B8A6B;
+  --accent-light: #E8F5F0;
+  --accent-dark: #147A5E;
+  --brand: #FF5733;
+  --brand-light: #FFF0ED;
+  --brand-dark: #E54525;
+  --purple: #7B61FF;
+  --purple-light: #F0EDFF;
+  --warm: #FF9500;
+  --warm-light: #FFF5E6;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
+}
+
+/* Leaflet */
+.leaflet-container { background: #f7f7f8 !important; width: 100%; height: 100%; }
+.leaflet-control-zoom { display: none !important; }
+.leaflet-control-attribution {
+  font-size: 8px !important;
+  background: rgba(255,255,255,0.85) !important;
+  color: #999 !important;
+  padding: 2px 6px !important;
+  border-radius: 4px 0 0 0 !important;
+  backdrop-filter: blur(4px);
+}
+.leaflet-control-attribution a { color: #777 !important; }
+.leaflet-div-icon { background: transparent !important; border: none !important; }
+.leaflet-bar-pin { background: transparent !important; border: none !important; cursor: pointer !important; }
+.leaflet-bar-pin svg { pointer-events: auto; cursor: pointer; }
+.leaflet-marker-icon { cursor: pointer !important; }
+
+/* Animations */
+.sheet-enter { animation: sheetUp 0.4s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.modal-enter { animation: modalIn 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeIn 0.2s ease-out; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ringFill {
+  from { stroke-dashoffset: var(--ring-circumference); }
+  to { stroke-dashoffset: var(--ring-offset); }
+}
+.ring-animated { animation: ringFill 1s cubic-bezier(0.35, 0, 0.15, 1) forwards; }
+
+::-webkit-scrollbar { width: 0; height: 0; }
