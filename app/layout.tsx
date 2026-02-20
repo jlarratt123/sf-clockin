@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import MobileFrame from "@/components/layout/MobileFrame";
-import BottomNav from "@/components/layout/BottomNav";
-import ClockInModal from "@/components/clockin/ClockInModal";
-import { Toaster } from "react-hot-toast";
+import AppShell from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
   title: "SF Clock-In",
@@ -27,16 +25,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <MobileFrame>
-          <div className="flex-1 overflow-hidden relative flex flex-col">
-            {children}
-          </div>
-          <BottomNav />
-          <div id="sheet-root" className="absolute inset-0 pointer-events-none" style={{ zIndex: 9998 }} />
-          <ClockInModal />
-          <Toaster
-            position="top-center"
-            containerStyle={{ top: 50 }}
-          />
+          <AppShell>{children}</AppShell>
         </MobileFrame>
       </body>
     </html>
