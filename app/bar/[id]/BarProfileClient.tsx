@@ -4,42 +4,79 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { bars } from "@/data/bars";
 import { useStore } from "@/store/useStore";
+import { useAuth } from "@/lib/auth-context";
 import { fetchBarClockIns, FeedClockIn } from "@/lib/queries";
+import { toggleFavorite, toggleWantToTry } from "@/lib/bar-lists";
+import { supabase } from "@/lib/supabase";
 import BarHeader from "@/components/bar/BarHeader";
 import BarStats from "@/components/bar/BarStats";
 import PhotoGrid from "@/components/bar/PhotoGrid";
 import ClockInCard from "@/components/feed/ClockInCard";
-import { ArrowLeft } from "lucide-react";
+import toast from "react-hot-toast";
+import { ArrowLeft, Heart, Bookmark } from "lucide-react";
+
+const toastStyle = {
+  style: { background: "#fff", color: "#1A1A1A", borderRadius: "100px", fontSize: "14px", fontWeight: "600", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" },
+  iconTheme: { primary: "#1B8A6B", secondary: "#fff" } as const,
+};
 
 export default function BarProfileClient() {
   const params = useParams();
   const router = useRouter();
   const barId = params.id as string;
   const bar = bars.find((b) => b.id === barId);
+  const { user } = useAuth();
   const openClockInModal = useStore((s) => s.openClockInModal);
   const clockInModalOpen = useStore((s) => s.clockInModalOpen);
   const [clockIns, setClockIns] = useState<FeedClockIn[]>([]);
+  const [isFav, setIsFav] = useState(false);
+  const [isWant, setIsWant] = useState(false);
 
   useEffect(() => {
     fetchBarClockIns(barId).then(setClockIns);
-  }, [barId]);
+    if (user) {
+      supabase.from("favorites").select("bar_id").eq("user_id", user.id).eq("bar_id", barId).maybeSingle().then(({ data }) => setIsFav(!!data));
+      supabase.from("want_to_try").select("bar_id").eq("user_id", user.id).eq("bar_id", barId).maybeSingle().then(({ data }) => setIsWant(!!data));
+    }
+  }, [barId, user]);
 
-  // Refresh after clock-in modal closes
   useEffect(() => {
     if (!clockInModalOpen) fetchBarClockIns(barId).then(setClockIns);
   }, [clockInModalOpen, barId]);
+
+  const handleFav = async () => {
+    if (!user) return;
+    const ok = await toggleFavorite(user.id, barId, isFav);
+    if (ok) { setIsFav(!isFav); toast.success(isFav ? "Removed from favorites" : "Added to favorites", toastStyle); }
+  };
+
+  const handleWant = async () => {
+    if (!user) return;
+    const ok = await toggleWantToTry(user.id, barId, isWant);
+    if (ok) { setIsWant(!isWant); toast.success(isWant ? "Removed from list" : "Added to Want to Try", toastStyle); }
+  };
 
   if (!bar) return <div className="flex-1 flex items-center justify-center"><p className="text-[var(--text-tertiary)]">Bar not found</p></div>;
 
   return (
     <div className="flex-1 overflow-y-auto bg-[var(--bg)]">
       <div className="px-5 pt-[max(env(safe-area-inset-top,12px),12px)] pb-6 space-y-5">
-        <button
-          onClick={() => router.back()}
-          className="flex items-center gap-1.5 text-[14px] text-[var(--accent)] font-medium active:opacity-70 pt-1"
-        >
-          <ArrowLeft size={18} /> Back
-        </button>
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => router.back()}
+            className="flex items-center gap-1.5 text-[14px] text-[var(--accent)] font-medium active:opacity-70 pt-1"
+          >
+            <ArrowLeft size={18} /> Back
+          </button>
+          <div className="flex gap-2">
+            <button onClick={handleFav} className="p-2 rounded-full active:bg-[var(--bg-secondary)]">
+              <Heart size={20} className={isFav ? "text-red-500 fill-red-500" : "text-[var(--text-tertiary)]"} />
+            </button>
+            <button onClick={handleWant} className="p-2 rounded-full active:bg-[var(--bg-secondary)]">
+              <Bookmark size={20} className={isWant ? "text-[var(--accent)] fill-[var(--accent)]" : "text-[var(--text-tertiary)]"} />
+            </button>
+          </div>
+        </div>
         <BarHeader bar={bar} />
         <BarStats barId={barId} />
         <PhotoGrid bar={bar} />
