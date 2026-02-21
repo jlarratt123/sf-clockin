@@ -11,7 +11,10 @@ import { supabase } from "@/lib/supabase";
 import BarHeader from "@/components/bar/BarHeader";
 import BarStats from "@/components/bar/BarStats";
 import PhotoGrid from "@/components/bar/PhotoGrid";
+import dynamic from "next/dynamic";
 import ClockInCard from "@/components/feed/ClockInCard";
+
+const BarMiniMap = dynamic(() => import("@/components/bar/BarMiniMap"), { ssr: false });
 import toast from "react-hot-toast";
 import { ArrowLeft, Heart, Bookmark, CheckCircle2 } from "lucide-react";
 
@@ -91,6 +94,7 @@ export default function BarProfileClient() {
         <BarHeader bar={bar} />
         <BarStats barId={barId} />
         <PhotoGrid bar={bar} />
+        <BarMiniMap bar={bar} />
         <button
           onClick={() => openClockInModal(barId)}
           className="w-full py-3 bg-[var(--accent)] text-white font-semibold text-[15px] rounded-full active:opacity-90 transition-opacity"
