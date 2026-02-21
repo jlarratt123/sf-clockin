@@ -1,32 +1,50 @@
 "use client";
 
-import { useStore } from "@/store/useStore";
-import { dgens } from "@/data/users";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 
 export default function BarStats({ barId }: { barId: string }) {
-  const clockIns = useStore((s) => s.clockIns);
-  const barClockIns = clockIns.filter((c) => c.barId === barId);
-  const myVisits = barClockIns.filter((c) => c.userId === "me").length;
+  const { user } = useAuth();
+  const [totalClockIns, setTotalClockIns] = useState(0);
+  const [myVisits, setMyVisits] = useState(0);
+  const [uniqueVisitors, setUniqueVisitors] = useState(0);
 
-  const dgenCounts: Record<string, number> = {};
-  barClockIns.forEach((c) => c.dgenIds.forEach((id) => { dgenCounts[id] = (dgenCounts[id] || 0) + 1; }));
-  const topDgens = Object.entries(dgenCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => dgens.find((d) => d.id === id)).filter(Boolean);
+  useEffect(() => {
+    async function load() {
+      const { count } = await supabase
+        .from("clock_ins")
+        .select("*", { count: "exact", head: true })
+        .eq("bar_id", barId);
+      setTotalClockIns(count || 0);
+
+      if (user) {
+        const { count: mine } = await supabase
+          .from("clock_ins")
+          .select("*", { count: "exact", head: true })
+          .eq("bar_id", barId)
+          .eq("user_id", user.id);
+        setMyVisits(mine || 0);
+      }
+
+      const { data } = await supabase
+        .from("clock_ins")
+        .select("user_id")
+        .eq("bar_id", barId);
+      setUniqueVisitors(new Set((data || []).map((r) => r.user_id)).size);
+    }
+    load();
+  }, [barId, user]);
 
   return (
     <div className="grid grid-cols-3 gap-3">
       {[
-        { label: "Clock-ins", value: barClockIns.length },
+        { label: "Clock-ins", value: totalClockIns },
         { label: "Your Visits", value: myVisits },
-        { label: "Top D-gens", value: null },
+        { label: "Visitors", value: uniqueVisitors },
       ].map((s, i) => (
         <div key={i} className="bg-[var(--bg-secondary)] rounded-2xl p-3 text-center">
-          {s.value !== null ? (
-            <p className="text-[22px] font-bold">{s.value}</p>
-          ) : (
-            <div className="flex justify-center gap-0.5 text-lg h-[30px] items-center">
-              {topDgens.length > 0 ? topDgens.map((d) => <span key={d!.id}>{d!.avatar}</span>) : <span className="text-[13px] text-[var(--text-tertiary)]">--</span>}
-            </div>
-          )}
+          <p className="text-[22px] font-bold">{s.value}</p>
           <p className="text-[10px] text-[var(--text-tertiary)] font-medium uppercase tracking-wider mt-0.5">{s.label}</p>
         </div>
       ))}

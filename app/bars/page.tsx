@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { bars } from "@/data/bars";
-import { useStore } from "@/store/useStore";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 import Tag from "@/components/ui/Tag";
 import Link from "next/link";
 import { Search, MapPin, Clock, ChevronRight } from "lucide-react";
@@ -12,7 +13,18 @@ const hoods = ["All", ...Array.from(new Set(bars.map((b) => b.neighborhood))).so
 export default function BarsPage() {
   const [search, setSearch] = useState("");
   const [hood, setHood] = useState("All");
-  const clockIns = useStore((s) => s.clockIns);
+  const { user } = useAuth();
+  const [barCounts, setBarCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    async function load() {
+      const { data } = await supabase.from("clock_ins").select("bar_id");
+      const counts: Record<string, number> = {};
+      (data || []).forEach((r) => { counts[r.bar_id] = (counts[r.bar_id] || 0) + 1; });
+      setBarCounts(counts);
+    }
+    load();
+  }, []);
 
   const filtered = useMemo(() => {
     return bars.filter((b) => {
@@ -67,7 +79,7 @@ export default function BarsPage() {
           </p>
           <div className="space-y-0">
             {filtered.map((bar, i) => {
-              const count = clockIns.filter((c) => c.barId === bar.id).length;
+              const count = barCounts[bar.id] || 0;
               return (
                 <Link
                   key={bar.id}

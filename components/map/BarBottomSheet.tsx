@@ -1,7 +1,6 @@
 "use client";
 
 import { Bar } from "@/data/bars";
-import { useStore } from "@/store/useStore";
 import Tag from "@/components/ui/Tag";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Link from "next/link";
@@ -10,8 +9,7 @@ import { MapPin, Clock, ChevronRight } from "lucide-react";
 interface Props { bar: Bar | null; onClose: () => void; onClockIn: (id: string) => void; }
 
 export default function BarBottomSheet({ bar, onClose, onClockIn }: Props) {
-  const clockIns = useStore((s) => s.clockIns);
-  const count = bar ? clockIns.filter((c) => c.barId === bar.id).length : 0;
+  const count = 0;
 
   return (
     <BottomSheet open={!!bar} onClose={onClose}>

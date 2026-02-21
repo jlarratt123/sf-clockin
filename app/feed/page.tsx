@@ -1,11 +1,29 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useStore } from "@/store/useStore";
+import { fetchFeed, FeedClockIn } from "@/lib/queries";
 import ClockInCard from "@/components/feed/ClockInCard";
 
 export default function FeedPage() {
-  const clockIns = useStore((s) => s.clockIns);
+  const [clockIns, setClockIns] = useState<FeedClockIn[]>([]);
+  const [loading, setLoading] = useState(true);
   const openClockInModal = useStore((s) => s.openClockInModal);
+  const clockInModalOpen = useStore((s) => s.clockInModalOpen);
+
+  const load = async () => {
+    setLoading(true);
+    const data = await fetchFeed();
+    setClockIns(data);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  // Refresh after modal closes (new clock-in submitted)
+  useEffect(() => {
+    if (!clockInModalOpen) load();
+  }, [clockInModalOpen]);
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-[var(--bg)]">
@@ -22,9 +40,19 @@ export default function FeedPage() {
         </button>
       </div>
       <div className="flex-1 overflow-y-auto px-5 pb-4">
-        {clockIns.map((ci) => (
-          <ClockInCard key={ci.id} clockIn={ci} />
-        ))}
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <p className="text-[13px] text-[var(--text-tertiary)]">Loading...</p>
+          </div>
+        ) : clockIns.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <p className="text-3xl mb-2">🍻</p>
+            <p className="text-[15px] font-semibold">No clock-ins yet</p>
+            <p className="text-[13px] text-[var(--text-tertiary)] mt-1">Be the first to clock in!</p>
+          </div>
+        ) : (
+          clockIns.map((ci) => <ClockInCard key={ci.id} clockIn={ci} />)
+        )}
       </div>
     </div>
   );

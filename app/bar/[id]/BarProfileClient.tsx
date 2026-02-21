@@ -1,8 +1,10 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import { bars } from "@/data/bars";
 import { useStore } from "@/store/useStore";
+import { fetchBarClockIns, FeedClockIn } from "@/lib/queries";
 import BarHeader from "@/components/bar/BarHeader";
 import BarStats from "@/components/bar/BarStats";
 import PhotoGrid from "@/components/bar/PhotoGrid";
@@ -14,9 +16,18 @@ export default function BarProfileClient() {
   const router = useRouter();
   const barId = params.id as string;
   const bar = bars.find((b) => b.id === barId);
-  const clockIns = useStore((s) => s.clockIns);
   const openClockInModal = useStore((s) => s.openClockInModal);
-  const barClockIns = clockIns.filter((c) => c.barId === barId);
+  const clockInModalOpen = useStore((s) => s.clockInModalOpen);
+  const [clockIns, setClockIns] = useState<FeedClockIn[]>([]);
+
+  useEffect(() => {
+    fetchBarClockIns(barId).then(setClockIns);
+  }, [barId]);
+
+  // Refresh after clock-in modal closes
+  useEffect(() => {
+    if (!clockInModalOpen) fetchBarClockIns(barId).then(setClockIns);
+  }, [clockInModalOpen, barId]);
 
   if (!bar) return <div className="flex-1 flex items-center justify-center"><p className="text-[var(--text-tertiary)]">Bar not found</p></div>;
 
@@ -38,10 +49,10 @@ export default function BarProfileClient() {
         >
           Clock In Here
         </button>
-        {barClockIns.length > 0 && (
+        {clockIns.length > 0 && (
           <div>
             <p className="text-[11px] text-[var(--text-tertiary)] font-medium uppercase tracking-wider mb-2">Recent Clock-ins</p>
-            {barClockIns.slice(0, 8).map((ci) => <ClockInCard key={ci.id} clockIn={ci} compact />)}
+            {clockIns.slice(0, 8).map((ci) => <ClockInCard key={ci.id} clockIn={ci} compact />)}
           </div>
         )}
       </div>
