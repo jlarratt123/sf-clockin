@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import Link from "next/link";
 
 export default function LoginPage() {
   const { user, loading } = useAuth();
@@ -62,7 +63,10 @@ export default function LoginPage() {
       </div>
 
       <p className="text-[11px] text-[var(--text-tertiary)] mt-8 text-center leading-relaxed">
-        By continuing, you agree to our Terms of Service<br />and Privacy Policy
+        By continuing, you agree to our{" "}
+        <Link href="/terms" className="underline">Terms of Service</Link>
+        <br />and{" "}
+        <Link href="/privacy" className="underline">Privacy Policy</Link>
       </p>
     </div>
   );

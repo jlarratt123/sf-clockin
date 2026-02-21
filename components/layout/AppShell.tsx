@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { AuthProvider } from "@/lib/auth-context";
 import BottomNav from "./BottomNav";
+import OfflineBanner from "./OfflineBanner";
 import ClockInModal from "@/components/clockin/ClockInModal";
 import { Toaster } from "react-hot-toast";
 import { ReactNode } from "react";
@@ -15,6 +16,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <AuthProvider>
+      <OfflineBanner />
       <div className="flex-1 overflow-hidden relative flex flex-col">
         {children}
       </div>

@@ -1,16 +1,42 @@
 "use client";
 
+import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Settings, Bell, Moon, LogOut, ChevronRight, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Users, LogOut, ChevronRight, Trash2 } from "lucide-react";
+import toast from "react-hot-toast";
 
 export default function ProfilePage() {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, session, signOut } = useAuth();
   const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
 
   const handleSignOut = async () => {
     await signOut();
     router.replace("/login");
+  };
+
+  const handleDelete = async () => {
+    if (!confirm("Are you sure? This permanently deletes all your data and cannot be undone.")) return;
+    if (!confirm("Really delete your account? This is irreversible.")) return;
+    setDeleting(true);
+    try {
+      const res = await fetch("/api/delete-account", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      });
+      if (res.ok) {
+        await signOut();
+        router.replace("/login");
+      } else {
+        toast.error("Failed to delete account");
+      }
+    } catch {
+      toast.error("Failed to delete account");
+    }
+    setDeleting(false);
   };
 
   const displayName = profile?.display_name || user?.user_metadata?.full_name || "User";
@@ -32,27 +58,16 @@ export default function ProfilePage() {
           <p className="text-[13px] text-[var(--text-tertiary)]">{email}</p>
         </div>
 
-        <div className="bg-[var(--bg-secondary)] rounded-2xl overflow-hidden">
-          {[
-            { icon: Settings, label: "Settings", desc: "App preferences" },
-            { icon: Bell, label: "Notifications", desc: "Push & in-app" },
-            { icon: Moon, label: "Dark Mode", desc: "Coming soon" },
-          ].map((item, i, arr) => {
-            const Icon = item.icon;
-            return (
-              <button key={item.label} className={`w-full flex items-center gap-3.5 px-4 py-3.5 active:bg-[var(--bg-tertiary)] transition-colors ${i < arr.length - 1 ? "border-b border-[var(--border-light)]" : ""}`}>
-                <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center">
-                  <Icon size={17} className="text-[var(--text-secondary)]" />
-                </div>
-                <div className="text-left flex-1">
-                  <p className="text-[14px] font-medium">{item.label}</p>
-                  <p className="text-[12px] text-[var(--text-tertiary)]">{item.desc}</p>
-                </div>
-                <ChevronRight size={14} className="text-[var(--text-tertiary)]" />
-              </button>
-            );
-          })}
-        </div>
+        <Link href="/friends" className="w-full flex items-center gap-3.5 px-4 py-3.5 bg-[var(--bg-secondary)] rounded-2xl active:bg-[var(--bg-tertiary)] transition-colors">
+          <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center">
+            <Users size={17} className="text-[var(--text-secondary)]" />
+          </div>
+          <div className="text-left flex-1">
+            <p className="text-[14px] font-medium">Friends</p>
+            <p className="text-[12px] text-[var(--text-tertiary)]">Manage friends & requests</p>
+          </div>
+          <ChevronRight size={14} className="text-[var(--text-tertiary)]" />
+        </Link>
 
         <button
           onClick={handleSignOut}
@@ -67,13 +82,15 @@ export default function ProfilePage() {
         </button>
 
         <button
+          onClick={handleDelete}
+          disabled={deleting}
           className="w-full flex items-center gap-3.5 px-4 py-3.5 bg-[var(--bg-secondary)] rounded-2xl active:bg-[var(--bg-tertiary)] transition-colors"
         >
           <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center">
             <Trash2 size={17} className="text-red-500" />
           </div>
           <div className="text-left flex-1">
-            <p className="text-[14px] font-medium text-red-500">Delete Account</p>
+            <p className="text-[14px] font-medium text-red-500">{deleting ? "Deleting..." : "Delete Account"}</p>
             <p className="text-[12px] text-[var(--text-tertiary)]">Permanently remove your data</p>
           </div>
         </button>

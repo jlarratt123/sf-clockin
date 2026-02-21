@@ -7,3 +7,5 @@ bars_backup.ts
 .vercel
 .env.local
 .env*.local
+ios/
+android/

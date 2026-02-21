@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useStore } from "@/store/useStore";
 import { useAuth } from "@/lib/auth-context";
 import { bars } from "@/data/bars";
 import { insertClockIn, fetchFriends } from "@/lib/queries";
+import { uploadClockInPhoto, compressImage } from "@/lib/photos";
 import Modal from "@/components/ui/Modal";
 import toast from "react-hot-toast";
-import { Search, Minus, Plus, Check } from "lucide-react";
+import { Search, Minus, Plus, Check, Camera, X } from "lucide-react";
 
 export default function ClockInModal() {
   const { clockInModalOpen, preselectedBarId, closeClockInModal } = useStore();
@@ -19,6 +20,9 @@ export default function ClockInModal() {
   const [barSearch, setBarSearch] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [friends, setFriends] = useState<{ id: string; name: string; avatar: string | null }[]>([]);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (clockInModalOpen) {
@@ -27,6 +31,8 @@ export default function ClockInModal() {
       setDrinks(1);
       setCaption("");
       setBarSearch("");
+      setPhoto(null);
+      setPhotoPreview(null);
       if (user) fetchFriends(user.id).then(setFriends);
     }
   }, [clockInModalOpen, preselectedBarId, user]);
@@ -34,10 +40,25 @@ export default function ClockInModal() {
   const filtered = bars.filter((b) => b.name.toLowerCase().includes(barSearch.toLowerCase()));
   const bar = bars.find((b) => b.id === barId);
 
+  const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const compressed = await compressImage(file);
+    setPhoto(compressed);
+    setPhotoPreview(URL.createObjectURL(compressed));
+  };
+
   const submit = async () => {
     if (!barId || !bar || !user) return;
     setSubmitting(true);
-    const id = await insertClockIn(user.id, barId, drinks, caption, companions);
+
+    let photoUrl: string | undefined;
+    if (photo) {
+      const url = await uploadClockInPhoto(user.id, photo);
+      if (url) photoUrl = url;
+    }
+
+    const id = await insertClockIn(user.id, barId, drinks, caption, companions, photoUrl);
     setSubmitting(false);
     if (id) {
       closeClockInModal();
@@ -123,6 +144,23 @@ export default function ClockInModal() {
           <p className="text-[11px] text-[var(--text-tertiary)] font-medium uppercase tracking-wider mb-2">Caption (optional)</p>
           <input type="text" placeholder="What's the vibe?" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={100}
             className="w-full bg-[var(--bg-secondary)] rounded-full px-4 py-2.5 text-[14px] placeholder-[var(--text-tertiary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20" />
+        </div>
+
+        <div>
+          <p className="text-[11px] text-[var(--text-tertiary)] font-medium uppercase tracking-wider mb-2">Photo (optional)</p>
+          <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handlePhoto} className="hidden" />
+          {photoPreview ? (
+            <div className="relative inline-block">
+              <img src={photoPreview} alt="" className="w-20 h-20 rounded-2xl object-cover" />
+              <button onClick={() => { setPhoto(null); setPhotoPreview(null); }} className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-black/70 flex items-center justify-center">
+                <X size={12} className="text-white" />
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-2.5 bg-[var(--bg-secondary)] rounded-full text-[13px] font-medium text-[var(--text-secondary)] active:bg-[var(--bg-tertiary)]">
+              <Camera size={15} /> Add Photo
+            </button>
+          )}
         </div>
 
         <button onClick={submit} disabled={!barId || submitting}
