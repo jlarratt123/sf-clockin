@@ -93,6 +93,8 @@ export default function BarsPage() {
     }
   };
 
+  const featuredIds = new Set(["364", "75", "405", "199", "58"]);
+
   const filtered = useMemo(() => {
     let list = bars;
 
@@ -100,11 +102,19 @@ export default function BarsPage() {
     else if (tab === "favorites") list = bars.filter((b) => favIds.has(b.id));
     else if (tab === "want") list = bars.filter((b) => wantIds.has(b.id));
 
-    return list.filter((b) => {
+    const matched = list.filter((b) => {
       const matchSearch = !search || b.name.toLowerCase().includes(search.toLowerCase());
       const matchHood = hood === "All" || b.neighborhood === hood;
       return matchSearch && matchHood;
     });
+
+    if (tab === "all" && !search && hood === "All") {
+      const featured = matched.filter((b) => featuredIds.has(b.id));
+      const rest = matched.filter((b) => !featuredIds.has(b.id));
+      return [...featured, ...rest];
+    }
+
+    return matched;
   }, [search, hood, tab, beenIds, favIds, wantIds]);
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
