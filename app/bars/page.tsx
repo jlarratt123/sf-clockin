@@ -4,11 +4,11 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { bars, Bar } from "@/data/bars";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
-import { getUserBarIds, toggleFavorite, toggleWantToTry } from "@/lib/bar-lists";
+import { getUserBarIds, toggleBeen, toggleFavorite, toggleWantToTry } from "@/lib/bar-lists";
 import Tag from "@/components/ui/Tag";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { Search, MapPin, Clock, ChevronRight, Heart, Bookmark } from "lucide-react";
+import { Search, MapPin, Clock, Heart, Bookmark, CheckCircle2 } from "lucide-react";
 
 type Tab = "all" | "been" | "favorites" | "want";
 
@@ -77,6 +77,22 @@ export default function BarsPage() {
     }
   };
 
+  const handleBeen = async (e: React.MouseEvent, barId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!user) return;
+    const is = beenIds.has(barId);
+    const ok = await toggleBeen(user.id, barId, is);
+    if (ok) {
+      setBeenIds((prev) => {
+        const next = new Set(prev);
+        is ? next.delete(barId) : next.add(barId);
+        return next;
+      });
+      toast.success(is ? "Removed from Been" : "Marked as Been", toastStyle);
+    }
+  };
+
   const filtered = useMemo(() => {
     let list = bars;
 
@@ -100,7 +116,7 @@ export default function BarsPage() {
 
   const emptyStates: Record<Tab, { emoji: string; title: string; desc: string }> = {
     all: { emoji: "🍺", title: "No bars found", desc: "Try a different search" },
-    been: { emoji: "🗺️", title: "No bars visited yet", desc: "Clock in at a bar to see it here" },
+    been: { emoji: "🗺️", title: "No bars visited yet", desc: "Mark bars as visited or clock in to see them here" },
     favorites: { emoji: "❤️", title: "No favorites yet", desc: "Tap the heart on any bar to save it" },
     want: { emoji: "📌", title: "None saved yet", desc: "Tap the bookmark on any bar to add it to your list" },
   };
@@ -218,7 +234,16 @@ export default function BarsPage() {
                         {bar.tags.slice(0, 3).map((t) => <Tag key={t} label={t} />)}
                       </div>
                     </div>
-                    <div className="flex flex-col gap-2 shrink-0">
+                    <div className="flex flex-col gap-1.5 shrink-0">
+                      <button
+                        onClick={(e) => handleBeen(e, bar.id)}
+                        className="p-1.5 rounded-full active:bg-[var(--bg-secondary)]"
+                      >
+                        <CheckCircle2
+                          size={16}
+                          className={isBeen ? "text-[var(--accent)] fill-[var(--accent)]/20" : "text-[var(--text-tertiary)]"}
+                        />
+                      </button>
                       <button
                         onClick={(e) => handleFavorite(e, bar.id)}
                         className="p-1.5 rounded-full active:bg-[var(--bg-secondary)]"

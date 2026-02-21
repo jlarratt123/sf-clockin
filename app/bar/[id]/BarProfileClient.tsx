@@ -6,14 +6,14 @@ import { bars } from "@/data/bars";
 import { useStore } from "@/store/useStore";
 import { useAuth } from "@/lib/auth-context";
 import { fetchBarClockIns, FeedClockIn } from "@/lib/queries";
-import { toggleFavorite, toggleWantToTry } from "@/lib/bar-lists";
+import { toggleBeen, toggleFavorite, toggleWantToTry } from "@/lib/bar-lists";
 import { supabase } from "@/lib/supabase";
 import BarHeader from "@/components/bar/BarHeader";
 import BarStats from "@/components/bar/BarStats";
 import PhotoGrid from "@/components/bar/PhotoGrid";
 import ClockInCard from "@/components/feed/ClockInCard";
 import toast from "react-hot-toast";
-import { ArrowLeft, Heart, Bookmark } from "lucide-react";
+import { ArrowLeft, Heart, Bookmark, CheckCircle2 } from "lucide-react";
 
 const toastStyle = {
   style: { background: "#fff", color: "#1A1A1A", borderRadius: "100px", fontSize: "14px", fontWeight: "600", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" },
@@ -29,12 +29,14 @@ export default function BarProfileClient() {
   const openClockInModal = useStore((s) => s.openClockInModal);
   const clockInModalOpen = useStore((s) => s.clockInModalOpen);
   const [clockIns, setClockIns] = useState<FeedClockIn[]>([]);
+  const [isBeen, setIsBeen] = useState(false);
   const [isFav, setIsFav] = useState(false);
   const [isWant, setIsWant] = useState(false);
 
   useEffect(() => {
     fetchBarClockIns(barId).then(setClockIns);
     if (user) {
+      supabase.from("been_to").select("bar_id").eq("user_id", user.id).eq("bar_id", barId).maybeSingle().then(({ data }) => setIsBeen(!!data));
       supabase.from("favorites").select("bar_id").eq("user_id", user.id).eq("bar_id", barId).maybeSingle().then(({ data }) => setIsFav(!!data));
       supabase.from("want_to_try").select("bar_id").eq("user_id", user.id).eq("bar_id", barId).maybeSingle().then(({ data }) => setIsWant(!!data));
     }
@@ -43,6 +45,12 @@ export default function BarProfileClient() {
   useEffect(() => {
     if (!clockInModalOpen) fetchBarClockIns(barId).then(setClockIns);
   }, [clockInModalOpen, barId]);
+
+  const handleBeen = async () => {
+    if (!user) return;
+    const ok = await toggleBeen(user.id, barId, isBeen);
+    if (ok) { setIsBeen(!isBeen); toast.success(isBeen ? "Removed from Been" : "Marked as Been", toastStyle); }
+  };
 
   const handleFav = async () => {
     if (!user) return;
@@ -68,7 +76,10 @@ export default function BarProfileClient() {
           >
             <ArrowLeft size={18} /> Back
           </button>
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
+            <button onClick={handleBeen} className="p-2 rounded-full active:bg-[var(--bg-secondary)]">
+              <CheckCircle2 size={20} className={isBeen ? "text-[var(--accent)] fill-[var(--accent)]/20" : "text-[var(--text-tertiary)]"} />
+            </button>
             <button onClick={handleFav} className="p-2 rounded-full active:bg-[var(--bg-secondary)]">
               <Heart size={20} className={isFav ? "text-red-500 fill-red-500" : "text-[var(--text-tertiary)]"} />
             </button>
