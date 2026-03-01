@@ -280,20 +280,7 @@ export default function ClockInCard({ clockIn, compact, onDelete }: { clockIn: F
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {trainActive && isOwn && (
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  const { openClockInModal } = require("@/store/useStore").useStore.getState();
-                  openClockInModal();
-                }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1B8A6B] text-white text-[11px] font-bold rounded-full shadow-lg shadow-[#1B8A6B]/30 active:scale-95 transition-transform"
-              >
-                <span className="text-[12px]">{"\u{1F682}"}</span>
-                Move Train
-              </button>
-            )}
-            {trainActive && !isOwn && (
+            {trainActive && (
               <span className="relative flex items-center gap-1.5 px-2.5 py-1 bg-green-50 rounded-full">
                 <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
                 <span className="text-[11px] font-bold text-green-700">{"\u{1F682}"} Live Train</span>
@@ -515,7 +502,7 @@ export default function ClockInCard({ clockIn, compact, onDelete }: { clockIn: F
             }}
             className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#1B8A6B] text-white text-[13px] font-bold rounded-full active:opacity-90 shadow-sm"
           >
-            <span className="text-[15px]">{"\u{1F682}"}</span> Move Train to Next Bar
+            <Plus size={16} strokeWidth={2.5} /> Next Bar
           </button>
           <input ref={addPhotoRef} type="file" accept="image/*" capture="environment" onChange={handleAddPhoto} className="hidden" />
           <button
