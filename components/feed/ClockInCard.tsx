@@ -51,6 +51,9 @@ export default function ClockInCard({ clockIn, compact, onDelete }: { clockIn: F
   const [sessionDrinks, setSessionDrinks] = useState(0);
   const [sessionPhotos, setSessionPhotos] = useState<string[]>([]);
   const [trainClosed, setTrainClosed] = useState(false);
+  const [hopOnPhoto, setHopOnPhoto] = useState<string | null>(null);
+  const [hopOnCaption, setHopOnCaption] = useState("");
+  const [hopOnDrinks, setHopOnDrinks] = useState(1);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const addPhotoRef = useRef<HTMLInputElement>(null);
@@ -144,7 +147,7 @@ export default function ClockInCard({ clockIn, compact, onDelete }: { clockIn: F
     setShowComments((prev) => !prev);
   };
 
-  const handleHopOn = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleHopOnPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user) return;
     const file = e.target.files?.[0];
     if (!file) return;
@@ -152,8 +155,23 @@ export default function ClockInCard({ clockIn, compact, onDelete }: { clockIn: F
     const compressed = await compressImage(file);
     const photoUrl = await uploadClockInPhoto(user.id, compressed);
     if (!photoUrl) { toast.error("Photo upload failed", toastStyle); setHopOnSubmitting(false); return; }
-    const ok = await hopOn(clockIn.id, user.id, photoUrl);
-    if (ok) { toast.success("Hopped on the train!", toastStyle); getHopOns(clockIn.id).then(setHopOns); setShowHopOn(false); }
+    setHopOnPhoto(photoUrl);
+    setHopOnSubmitting(false);
+  };
+
+  const handleHopOnSubmit = async () => {
+    if (!user || !hopOnPhoto || hopOnSubmitting) return;
+    setHopOnSubmitting(true);
+    const caption = [hopOnCaption, hopOnDrinks > 0 ? `${hopOnDrinks} drink${hopOnDrinks !== 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
+    const ok = await hopOn(clockIn.id, user.id, hopOnPhoto, caption);
+    if (ok) {
+      toast.success("Hopped on the train!", toastStyle);
+      getHopOns(clockIn.id).then(setHopOns);
+      setShowHopOn(false);
+      setHopOnPhoto(null);
+      setHopOnCaption("");
+      setHopOnDrinks(1);
+    }
     setHopOnSubmitting(false);
   };
 
@@ -262,22 +280,24 @@ export default function ClockInCard({ clockIn, compact, onDelete }: { clockIn: F
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {trainActive && (
-              <div className="flex items-center gap-1.5">
-                <span className="relative flex items-center gap-1 px-2 py-0.5 bg-green-50 rounded-full">
-                  <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-                  <span className="text-[10px] font-bold text-green-700">LIVE</span>
-                </span>
-                {canHopOn && (
-                  <button
-                    onClick={() => setShowHopOn(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1B8A6B] text-white text-[12px] font-bold rounded-full shadow-lg shadow-[#1B8A6B]/30 active:scale-95 transition-transform"
-                  >
-                    <span className="text-[14px]">{"\u{1F682}"}</span>
-                    Hop On
-                  </button>
-                )}
-              </div>
+            {trainActive && isOwn && (
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  const { openClockInModal } = require("@/store/useStore").useStore.getState();
+                  openClockInModal();
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1B8A6B] text-white text-[11px] font-bold rounded-full shadow-lg shadow-[#1B8A6B]/30 active:scale-95 transition-transform"
+              >
+                <span className="text-[12px]">{"\u{1F682}"}</span>
+                Move Train
+              </button>
+            )}
+            {trainActive && !isOwn && (
+              <span className="relative flex items-center gap-1.5 px-2.5 py-1 bg-green-50 rounded-full">
+                <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+                <span className="text-[11px] font-bold text-green-700">{"\u{1F682}"} Live Train</span>
+              </span>
             )}
             {!trainActive && (
               <span className={`px-2.5 py-1 ${achievement.bg} ${achievement.text} text-[10px] font-bold rounded-full uppercase tracking-wider`}>
@@ -485,36 +505,38 @@ export default function ClockInCard({ clockIn, compact, onDelete }: { clockIn: F
       )}
 
       {/* Owner actions */}
-      {isOwn && (
+      {isOwn && trainActive && (
         <div className="px-4 py-3 flex gap-2">
-          {trainActive && (
-            <>
-              <Link
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  const { openClockInModal } = require("@/store/useStore").useStore.getState();
-                  openClockInModal();
-                }}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-[var(--accent)] text-white text-[12px] font-semibold rounded-full active:opacity-90"
-              >
-                <Plus size={14} /> Next Bar
-              </Link>
-              <input ref={addPhotoRef} type="file" accept="image/*" capture="environment" onChange={handleAddPhoto} className="hidden" />
-              <button
-                onClick={() => addPhotoRef.current?.click()}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[var(--bg-secondary)] text-[12px] font-semibold rounded-full active:bg-[var(--bg-tertiary)]"
-              >
-                <ImagePlus size={14} />
-              </button>
-              <button
-                onClick={handleCloseTrain}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-4 bg-red-50 text-red-600 text-[12px] font-semibold rounded-full active:bg-red-100"
-              >
-                <X size={14} /> End
-              </button>
-            </>
-          )}
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              const { openClockInModal } = require("@/store/useStore").useStore.getState();
+              openClockInModal();
+            }}
+            className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#1B8A6B] text-white text-[13px] font-bold rounded-full active:opacity-90 shadow-sm"
+          >
+            <span className="text-[15px]">{"\u{1F682}"}</span> Move Train to Next Bar
+          </button>
+          <input ref={addPhotoRef} type="file" accept="image/*" capture="environment" onChange={handleAddPhoto} className="hidden" />
+          <button
+            onClick={() => addPhotoRef.current?.click()}
+            className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#1B8A6B] text-white text-[13px] font-bold rounded-full active:opacity-90 shadow-sm"
+          >
+            <ImagePlus size={16} /> Add Photo
+          </button>
+        </div>
+      )}
+
+      {/* Hop on CTA for other users */}
+      {canHopOn && !showHopOn && (
+        <div className="px-4 py-3">
+          <button
+            onClick={() => setShowHopOn(true)}
+            className="w-full flex items-center justify-center gap-2.5 py-3.5 bg-[#1B8A6B] text-white text-[15px] font-bold rounded-full active:scale-[0.98] transition-transform shadow-lg shadow-[#1B8A6B]/30"
+          >
+            <Plus size={20} strokeWidth={2.5} />
+            Hop on the train with {clockIn.userName.split(" ")[0]}
+          </button>
         </div>
       )}
 
@@ -538,27 +560,76 @@ export default function ClockInCard({ clockIn, compact, onDelete }: { clockIn: F
             <span className="text-[13px] font-medium text-red-400">Leave</span>
           </button>
         )}
+        {isOwn && trainActive && (
+          <button onClick={handleCloseTrain} className="flex items-center gap-1.5 active:opacity-70 ml-auto">
+            <X size={13} className="text-red-400" />
+            <span className="text-[13px] font-medium text-red-400">End Train</span>
+          </button>
+        )}
       </div>
 
-      {/* Hop on modal */}
+      {/* Hop on flow */}
       {showHopOn && (
         <div className="px-4 pb-3">
-          <div className="p-3 bg-[var(--bg-secondary)] rounded-2xl">
-            <p className="text-[13px] font-semibold mb-1">Hop on the train!</p>
-            <p className="text-[11px] text-[var(--text-tertiary)] mb-2">Photo required to hop on</p>
-            <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleHopOn} className="hidden" />
-            <input ref={galleryRef} type="file" accept="image/*" onChange={handleHopOn} className="hidden" />
-            <div className="flex gap-2">
-              <button onClick={() => cameraRef.current?.click()} disabled={hopOnSubmitting}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-[var(--accent)] text-white text-[13px] font-semibold rounded-full">
-                <Camera size={14} /> {hopOnSubmitting ? "Joining..." : "Take Photo"}
-              </button>
-              <button onClick={() => galleryRef.current?.click()} disabled={hopOnSubmitting}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-[var(--accent)] text-white text-[13px] font-semibold rounded-full">
-                From Reel
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={handleHopOnPhoto} className="hidden" />
+          <input ref={galleryRef} type="file" accept="image/*" onChange={handleHopOnPhoto} className="hidden" />
+          {!hopOnPhoto ? (
+            <div className="p-4 bg-[var(--bg-secondary)] rounded-2xl">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <p className="text-[14px] font-bold">Hop on {clockIn.userName.split(" ")[0]}&apos;s train!</p>
+                  <p className="text-[12px] text-[var(--text-tertiary)]">Snap a photo to join</p>
+                </div>
+                <button onClick={() => { setShowHopOn(false); setHopOnPhoto(null); }} className="p-1.5 rounded-full active:bg-white/50">
+                  <X size={16} className="text-[var(--text-tertiary)]" />
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => cameraRef.current?.click()} disabled={hopOnSubmitting}
+                  className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#1B8A6B] text-white text-[13px] font-bold rounded-full active:opacity-90">
+                  <Camera size={16} /> {hopOnSubmitting ? "Uploading..." : "Take Photo"}
+                </button>
+                <button onClick={() => galleryRef.current?.click()} disabled={hopOnSubmitting}
+                  className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#1B8A6B] text-white text-[13px] font-bold rounded-full active:opacity-90">
+                  <ImagePlus size={16} /> From Reel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 bg-[var(--bg-secondary)] rounded-2xl">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-[14px] font-bold">Add details</p>
+                <button onClick={() => { setHopOnPhoto(null); setHopOnCaption(""); setHopOnDrinks(1); }} className="text-[12px] text-[var(--accent)] font-semibold active:opacity-70">
+                  Retake
+                </button>
+              </div>
+              <div className="flex gap-3 mb-3">
+                <img src={hopOnPhoto} alt="" className="w-20 h-20 rounded-xl object-cover shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <input
+                    type="text" value={hopOnCaption} onChange={(e) => setHopOnCaption(e.target.value)}
+                    placeholder="Add a caption..." maxLength={100}
+                    className="w-full bg-white rounded-xl px-3 py-2 text-[13px] placeholder-[var(--text-tertiary)] focus:outline-none"
+                  />
+                  <div className="flex items-center gap-3">
+                    <span className="text-[13px]">{"\u{1F37A}"}</span>
+                    <span className="text-[12px] text-[var(--text-secondary)] font-medium">Drinks</span>
+                    <div className="flex items-center gap-2 ml-auto">
+                      <button onClick={() => setHopOnDrinks(Math.max(0, hopOnDrinks - 1))} className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-[15px] font-bold active:bg-gray-100">-</button>
+                      <span className="text-[14px] font-bold w-5 text-center">{hopOnDrinks}</span>
+                      <button onClick={() => setHopOnDrinks(hopOnDrinks + 1)} className="w-7 h-7 rounded-full bg-white flex items-center justify-center text-[15px] font-bold active:bg-gray-100">+</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={handleHopOnSubmit} disabled={hopOnSubmitting}
+                className="w-full flex items-center justify-center gap-2 py-3 bg-[#1B8A6B] text-white text-[14px] font-bold rounded-full active:opacity-90"
+              >
+                {hopOnSubmitting ? "Joining..." : `Hop On ${"\u{1F682}"}`}
               </button>
             </div>
-          </div>
+          )}
         </div>
       )}
 
