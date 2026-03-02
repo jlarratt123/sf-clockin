@@ -35,7 +35,6 @@ export default function BottomNav() {
                   <div className={`w-11 h-11 -mt-5 rounded-full flex items-center justify-center shadow-lg border-[3px] border-white ${isLivePage ? "bg-green-600 shadow-green-600/30" : "bg-green-500 shadow-green-500/30 animate-pulse"}`}>
                     <Radio size={20} strokeWidth={2.5} className="text-white" />
                   </div>
-                  <span className="text-[10px] tracking-wide font-semibold text-green-600">Live</span>
                 </Link>
               );
             }
@@ -48,7 +47,6 @@ export default function BottomNav() {
                 <div className="w-11 h-11 -mt-5 rounded-full bg-[#1B8A6B] flex items-center justify-center shadow-lg shadow-[#1B8A6B]/30 border-[3px] border-white">
                   <Plus size={22} strokeWidth={2.5} className="text-white" />
                 </div>
-                <span className="text-[10px] tracking-wide font-medium text-[var(--text-tertiary)]">Clock In</span>
               </button>
             );
           }
